@@ -107,10 +107,19 @@ How an entry moves between states:
 | Situation | Field | What you see |
 |---|---|---|
 | A firm vendor date | no `dateBasis` | "codestral-2508 retires 2026-12-31" |
-| The vendor gives the earliest possible date | `dateBasis: "earliest-possible"` | "retires no earlier than 2026-12-15" |
+| The vendor has deprecated the model and gives the earliest possible shutdown date | `dateBasis: "earliest-possible"` | "retires no earlier than 2026-12-15" |
+| The model is still supported and the vendor promises it until at least a date | no date recorded; the floor is in `notes` | nothing (see [support floors](#support-floors)) |
 | Dates differ by Region; this is the earliest | `dateBasis: "earliest-region"` | "retires from 2027-04-08 (earliest Region)" |
 | An alias with no date of its own | `aliasOf` | "gpt-4o-mini (alias of gpt-4o-mini-2024-07-18) snapshot retires 2027-01-14", labeled inferred |
 | Calls are rerouted to another model | `onRetirement: "redirects"` | "will be rerouted to gemini-4-carbon in 4 days; calls keep working, output and cost change" |
+
+<a id="support-floors"></a>**Support floors.** Some vendors publish a "retirement date not sooner than" for models that are still
+supported (Amazon Bedrock, Anthropic and Google Cloud do, for example). That is a promised minimum support window,
+not a retirement: nothing has been announced, and the model may keep running long after it. So realMonsters records it only in
+the entry's `notes` and sets no `retirementDate`, and scans show nothing for it. Once the vendor deprecates the model or
+announces a shutdown, the entry gets that date: `dateBasis: "earliest-possible"` if the vendor still says "no earlier than",
+otherwise a firm date. A test enforces that `earliest-possible` appears only on `deprecated` or `retired` entries (decided
+Dec 20, 2026).
 
 Rules that follow from the labels:
 
@@ -212,6 +221,11 @@ entry, whose quote does not name a replacement, so findings on the alias offer `
   separate corrections file: every correction is a commit in `data/lifecycle/`, and the next release's notes name it. The thank-you list
   comes from `node scripts/release-thanks.mjs --since <previous release date>`: merged data fixes, reports labeled `accepted`,
   and recorded [community checks](contributing-data.md#community-checks).
+- **How a release is cut:** [`scripts/release.mjs`](../scripts/release.mjs), in three steps. `prepare --version 0.1.N`
+  bumps both packages in a pull request. `cut`, on main, runs the tests, builds the Action bundle and both npm tarballs, checks
+  that each carries exactly the library in `data/lifecycle/`, tags and releases `v1.0.N`, and moves `v1`. The maintainer then
+  publishes the two tarballs to npm. `pins` moves the docs' version pins only once npm has the new version, so a copied
+  command never names a version that isn't published.
 - **To hear about releases,** watch the repository on GitHub (Watch → Custom → Releases). If a week's release is skipped, the
   next release's notes say so.
 
